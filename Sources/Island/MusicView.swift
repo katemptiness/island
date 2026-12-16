@@ -5,7 +5,7 @@ struct MusicView: View {
     @ObservedObject var model: MusicModel
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.section) {
+        VStack(spacing: 10) {
             switch model.snapshot {
             case .notRunning:
                 placeholder(icon: "music.note", text: "Music isn't running")
@@ -15,7 +15,6 @@ struct MusicView: View {
                 permissionHint
             case .playing(let info):
                 nowPlaying(info)
-                if info.duration > 0 { progress(info) }
                 controls(info)
             }
         }
@@ -57,19 +56,22 @@ struct MusicView: View {
     }
 
     private func nowPlaying(_ info: MusicNowPlaying) -> some View {
-        HStack(spacing: Theme.Spacing.section) {
+        HStack(spacing: 16) {
             artwork
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(info.title.isEmpty ? "—" : info.title)
-                    .font(Theme.Font.heading)
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.Text.primary)
                     .lineLimit(1)
                 Text(info.artist)
-                    .font(Theme.Font.footnote)
+                    .font(Theme.Font.body)
                     .foregroundStyle(Theme.Text.secondary)
                     .lineLimit(1)
+                if info.duration > 0 {
+                    progress(info).padding(.top, 9)
+                }
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -86,9 +88,14 @@ struct MusicView: View {
                     .foregroundStyle(Theme.Text.secondary)
             }
         }
-        .frame(width: 54, height: 54)
+        .frame(width: 82, height: 82)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.tile).fill(Theme.Fill.subtle))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.tile))
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.Radius.tile)
+                .strokeBorder(.white.opacity(0.20), lineWidth: 0.75)
+        }
+        .shadow(color: .black.opacity(0.24), radius: 7, y: 4)
     }
 
     private func progress(_ info: MusicNowPlaying) -> some View {
@@ -106,14 +113,15 @@ struct MusicView: View {
                             .frame(width: geo.size.width * fraction)
                     }
                 }
-                .frame(height: 3)
+                .frame(height: 4)
                 HStack {
                     Text(timeString(current))
                     Spacer()
-                    Text(timeString(info.duration))
+                    Text("−" + timeString(info.duration - current))
+                        .accessibilityLabel("Remaining: " + timeString(info.duration - current))
                 }
-                .font(Theme.Font.micro)
-                .foregroundStyle(Theme.Text.tertiary)
+                .font(Theme.Font.footnote.monospacedDigit())
+                .foregroundStyle(Theme.Text.secondary)
             }
         }
     }
@@ -124,7 +132,7 @@ struct MusicView: View {
     }
 
     private func controls(_ info: MusicNowPlaying) -> some View {
-        HStack(spacing: 30) {
+        HStack(spacing: 22) {
             controlButton("backward.fill") { model.previous() }
             controlButton(info.isPlaying ? "pause.fill" : "play.fill", size: 26) { model.playPause() }
             controlButton("forward.fill") { model.next() }
@@ -138,7 +146,7 @@ struct MusicView: View {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(Theme.Text.primary)
-                .frame(width: 42, height: 36)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

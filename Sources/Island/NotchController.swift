@@ -12,12 +12,13 @@ import Combine
 /// Hover is detected by watching the *global* mouse position against two fixed
 /// zones — a small "open" zone on the notch and the large "stay-open" zone.
 /// Because the open zone is entirely inside the stay-open zone, the two states
-/// can't oscillate. While `model.isPinned` is set, hover is ignored entirely.
+/// can't oscillate. Pinning prevents collapse but still lets the light track.
 final class NotchController {
     private var panel: NotchPanel?
     private var dropCatcher: NotchDropCatcher?
     private var geometry: NotchGeometry?
     private let model = IslandModel()
+    private let glint = EdgeGlint()
     private var tabSwipe = TabSwipeGesture()
 
     private var globalMonitor: Any?
@@ -31,18 +32,17 @@ final class NotchController {
             return
         }
         geometry = geo
-        model.topInset = geo.notchRect.height
         model.collapsedSize = geo.collapsedSize
         model.expandedSize = geo.expandedSize
-        model.windowHeight = geo.windowFrame.height
 
         elog("screen '\(geo.screen.localizedName)'")
         elog("window=\(geo.windowFrame) trigger=\(geo.hoverTriggerRect)")
 
         let panel = NotchPanel(contentRect: geo.windowFrame)
+        panel.acceptsMouseMovedEvents = true
 
         let container = NSView()
-        let host = NSHostingView(rootView: IslandRootView(model: model))
+        let host = NSHostingView(rootView: IslandRootView(model: model, glint: glint))
         host.autoresizingMask = [.width, .height]
         container.addSubview(host)
         panel.contentView = container
@@ -119,14 +119,17 @@ final class NotchController {
     }
 
     private func evaluateHover() {
-        // A tab can become shorter beneath a stationary pointer. Let the swipe
-        // finish and re-check on the next mouse move instead of closing it now.
-        guard let geo = geometry, !model.isPinned, !tabSwipe.isTrackingHorizontal else { return }
+        guard let geo = geometry else { return }
         let p = NSEvent.mouseLocation
         if model.isExpanded {
-            if !geo.expandedFrame(height: model.currentExpandedHeight).containsInclusive(p) { collapse() }
-        } else {
-            if geo.hoverTriggerRect.containsInclusive(p) { expand() }
+            // Use one hit test for the light and the panel, including over
+            // child controls that can interrupt SwiftUI hover callbacks.
+            let point = geo.expandedPoint(p, height: model.currentExpandedHeight)
+            glint.track(point)
+            // A shorter tab can move out from under the pointer mid-swipe.
+            if point == nil, !model.isPinned, !tabSwipe.isTrackingHorizontal { collapse() }
+        } else if geo.hoverTriggerRect.containsInclusive(p) {
+            expand()
         }
     }
 
@@ -140,7 +143,7 @@ final class NotchController {
             phase: event.phase, momentumPhase: event.momentumPhase,
             isPrecise: event.hasPreciseScrollingDeltas,
             isInverted: event.isDirectionInvertedFromDevice,
-            canBegin: geo.expandedFrame(height: model.currentExpandedHeight).containsInclusive(point)
+            canBegin: geo.expandedPoint(point, height: model.currentExpandedHeight) != nil
         )
         switch result {
         case .passThrough:
@@ -149,7 +152,7 @@ final class NotchController {
             return true
         case .switchTab(let offset):
             if let next = model.selectedTab.adjacent(by: offset, in: AppSettings.shared.visibleTabs) {
-                withAnimation(.spring(duration: 0.32, bounce: 0.28)) { model.selectedTab = next }
+                withAnimation(motion(Theme.Tide.selection)) { model.selectedTab = next }
             }
             return true
         }
@@ -157,29 +160,31 @@ final class NotchController {
 
     // MARK: - State transitions
 
-    private let openAnimation = Animation.spring(duration: 0.42, bounce: 0.3)
+    private func motion(_ animation: Animation) -> Animation? {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : animation
+    }
 
     func expand() {
         guard !model.isExpanded else { return }
+        glint.track(geometry?.expandedPoint(NSEvent.mouseLocation, height: model.currentExpandedHeight))
         panel?.ignoresMouseEvents = false
-        withAnimation(openAnimation) { model.isExpanded = true }
+        withAnimation(motion(Theme.Tide.open)) { model.isExpanded = true }
     }
 
     func collapse() {
         guard model.isExpanded else { return }
+        glint.track(nil)
         tabSwipe.reset()
         panel?.ignoresMouseEvents = true
-        withAnimation(openAnimation) { model.isExpanded = false }
+        withAnimation(motion(Theme.Tide.close)) { model.isExpanded = false }
     }
 
     func reposition() {
         guard let geo = NotchGeometry.current() else { return }
         tabSwipe.reset()
         geometry = geo
-        model.topInset = geo.notchRect.height
         model.collapsedSize = geo.collapsedSize
         model.expandedSize = geo.expandedSize
-        model.windowHeight = geo.windowFrame.height
         panel?.setFrame(geo.windowFrame, display: true)
         dropCatcher?.setFrame(geo.hoverTriggerRect)
     }

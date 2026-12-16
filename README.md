@@ -1,93 +1,110 @@
 # 🏝️ Island
 
-A minimal, personal **Dynamic Island for macOS** — only the features I actually use.
-
-It stays transparent at rest and expands from the notch on hover into a small
-tabbed hub: calendar, weather, Apple Music, and a drag-and-drop file shelf. Native
-Swift, no full Xcode required.
-
-With the island open and the pointer over it, swipe two fingers left or right
-to switch to the next or previous visible tab. Each gesture moves one tab and
-stops at the ends; vertical scrolling and clicking tabs still work as usual.
+A little **Dynamic Island for macOS**, built with SwiftUI and AppKit.
+Hover over the notch to check the calendar or weather, control Apple Music,
+or put a file aside while you find somewhere to drop it.
 
 <p align="center">
-  <img src="screens/3.png" width="540" alt="Island showing the Music tab — album artwork, track, progress bar and transport controls, with a colour tint pulled from the artwork">
+  <img src="screens/3.png" width="568" alt="Island playing Sadistic by Anya Nami, with the cover art, elapsed and remaining time, and playback controls">
 </p>
 
----
+## Soft Light · 1.3.1
 
-## Features
+At rest, Island is transparent. As it opens, the sides curve into the top
+edge of the display. We call this shape **Tide**. The smoked glass stays
+black around the camera and lets the colours of your desktop show through
+near the bottom. Move the pointer along the rim and a glint follows it,
+fading in place when you leave.
+
+Click a tab or **swipe left or right with two fingers** over the open island.
+A single glass lens slides to the selected tab, and the panel changes height
+to fit its contents. Each swipe moves one visible tab and stops at either
+end. Vertical scrolling still works inside lists.
+
+The lens uses Liquid Glass on macOS 26 or later when built with the macOS 26
+SDK or newer. Other builds use a shaded capsule. **Reduce Motion** keeps
+the glint still, and **Reduce Transparency** gives the panel a solid backing.
+
+## Inside the island
+
+### 🎵 Music
+
+The cover art sets the tint of the glass. See what's playing and how much
+time is left, pause or resume playback, or skip a track. The first time
+Island connects to Apple Music, macOS asks for **Automation** permission.
 
 ### 📅 Calendar
-A clean month grid — Monday-first, today highlighted, weekends in red.
+
+The week starts on the day you chose in macOS. Today has a circle around it,
+and weekends appear in peach. Browse with the arrows and click the month
+name to return to the current month.
 
 <p align="center">
-  <img src="screens/1.png" width="540" alt="Calendar tab: a month grid for June 2026 with today highlighted">
+  <img src="screens/1.png" width="568" alt="December 2026 calendar with the 17th highlighted and weekends in peach">
 </p>
 
 ### 🌤️ Weather
-Current conditions and a 5-day forecast from [Open-Meteo](https://open-meteo.com)
-(no API key). Type to pick your city; it's remembered. Refresh by hand any time,
-and the background gently tints to match the weather.
+
+Search for a city to see current conditions, what it feels like outside and
+a five-day forecast from [Open-Meteo](https://open-meteo.com). Island
+remembers your city and tints the glass to match the weather. Use the
+refresh button for a fresh reading at any time. No API key is required.
 
 <p align="center">
-  <img src="screens/2.png" width="540" alt="Weather tab: Riga, 22 degrees and partly cloudy, with a five-day forecast">
+  <img src="screens/2.png" width="568" alt="Example forecast for Riga with partly cloudy skies, 22 degrees and five days of highs and lows">
 </p>
 
-### 🎵 Music
-Apple Music now-playing — artwork, title, a live progress bar, and transport
-controls. The expanded island tints itself from the album artwork.
+### 🗂️ Files
 
-### 🗂️ Files — drag & drop shelf
-A temporary staging area for files: drop them on the shelf, then drag them out
-somewhere else later (they stay until you remove them). The shelf references your
-files — it never copies them.
+**Drag a file to the notch** and the shelf opens to catch it. When you
+drag it out again, Island folds away so you can see your drop target.
 
-And the magic: **drag a file toward the notch and the island opens to catch it**.
-Drag one back out and it slips out of the way so the drop lands where you mean it.
+The shelf stores links to your files for the current session. Drag the same
+file out as often as you like. You can remove individual links or use
+**Clear** to empty the shelf. Quitting Island also empties the shelf.
+Your files stay on disk.
 
 <p align="center">
-  <img src="screens/4.png" width="540" alt="Files tab: a shelf holding two files with remove buttons and a Clear action">
+  <img src="screens/4.png" width="568" alt="Files shelf with three sample files, individual remove buttons and a Clear button">
 </p>
-
-### ⚙️ Settings
-A small Settings window (menu-bar item, or ⌘,): launch at login, the weather
-refresh interval, and which tabs to show.
-
-Under the hood there's a fluid spring open/close morph, a per-tab adaptive height
-so the island hugs each tab's content, a sliding tab capsule, and a shared theme.
-
----
-
-## Requirements
-
-- A Mac running **macOS 14+** (built and used on a MacBook Air M4, macOS Tahoe).
-  On a notchless display it falls back to a floating pill at the top-center.
-- The **Swift toolchain** — installed with the Xcode Command Line Tools
-  (`xcode-select --install`). Full Xcode is not needed.
-- The Music tab asks for **Automation** permission once, so it can read and
-  control Apple Music.
 
 ## Build & run
 
+Island runs on **macOS 14 or later**. On a Mac without a notch, hover at the
+top centre of the main display. The Xcode Command Line Tools include the
+Swift toolchain you need. Install them with `xcode-select --install` if needed.
+
+From the project directory, choose one of these commands.
+
 ```sh
-./run.sh          # build + (re)launch
-./build.sh        # build the .app bundle only
-./install.sh      # build in release mode and install into /Applications
+./run.sh          # Build and launch a development copy
+./build.sh        # Build the .app bundle only
+./install.sh      # Build a release, install it in /Applications and launch it
 ```
 
-Island runs as a menu-bar agent (no Dock icon). A small icon appears in the menu
-bar — use it to open **Settings…** or **Quit**. After `./install.sh` it can also be
-launched from Spotlight like any other app.
+Island lives in the menu bar and has no Dock icon. Open **Settings…** from
+its menu to choose visible tabs and how long weather data stays fresh.
+Island checks for stale data when you open Weather. Once installed in
+`/Applications`, Island also offers **Launch at Login**.
 
-After building, run the gesture and tab-navigation tests with Swift 6 or newer:
+## Development
+
+After building, use Swift 6 or later to run the tests for tab navigation,
+swipe gestures, the curved outline and the motion of the glint.
 
 ```sh
 SDKROOT="$(tail -n 1 .build/sdk-choice)" swift test
 ```
 
-The app icon is drawn from scratch, not painted by hand — regenerate it with
-`swift Tools/make-icon.swift`.
+If Command Line Tools reports a missing `TestingMacros` plugin, point Swift
+at the bundled plugin directory.
+
+```sh
+SDKROOT="$(tail -n 1 .build/sdk-choice)" swift test \
+  -Xswiftc -plugin-path -Xswiftc "$(xcode-select -p)/usr/lib/swift/host/plugins/testing"
+```
+
+To regenerate the app icon, run `swift Tools/make-icon.swift`.
 
 ## License
 

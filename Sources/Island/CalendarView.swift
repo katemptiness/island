@@ -80,13 +80,13 @@ struct CalendarView: View {
             let isToday = calendar.isDateInToday(date)
             let isWeekend = calendar.isDateInWeekend(date)
             Text("\(calendar.component(.day, from: date))")
-                .font(.system(size: 12, weight: isToday ? .bold : .regular))
+                .font(.system(size: 13, weight: isToday ? .semibold : .regular))
                 .foregroundStyle(
                     isToday ? Color.black
                     : (isWeekend ? Theme.weekend : Theme.Text.primary)
                 )
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(isToday ? Color.white : Color.clear))
+                .background(Circle().fill(isToday ? Theme.today : Color.clear))
         } else {
             Color.clear.frame(width: 26, height: 26)
         }

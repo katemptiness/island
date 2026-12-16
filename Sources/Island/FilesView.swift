@@ -2,9 +2,7 @@ import SwiftUI
 import AppKit
 
 /// Files tab: the drag & drop shelf. Drop files onto it to stash them; drag a
-/// row out to drop the file elsewhere (it stays on the shelf until you remove
-/// it). The island is pinned open while this tab is showing (see IslandModel),
-/// so it's a stable drop target even mid-drag, when hover-to-open won't fire.
+/// row out to drop it elsewhere. The original stays on disk.
 struct FilesView: View {
     @ObservedObject var model: ShelfModel
     @State private var isTargeted = false
@@ -88,7 +86,7 @@ struct FilesView: View {
         HStack(spacing: Theme.Spacing.tight) {
             Image(nsImage: item.icon)
                 .resizable()
-                .frame(width: 24, height: 24)
+                .frame(width: 28, height: 28)
             Text(item.name)
                 .font(Theme.Font.subhead)
                 .foregroundStyle(item.exists ? Theme.Text.primary : Theme.Text.faint)
@@ -101,8 +99,8 @@ struct FilesView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.vertical, 5)
-        .padding(.horizontal, Theme.Spacing.tight)
+        .padding(.vertical, 6)
+        .padding(.horizontal, Theme.Spacing.section)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.field).fill(Theme.Fill.subtle))
         .contentShape(Rectangle())
         // Drag the actual file out to Finder, Mail, etc. The shelf keeps it.

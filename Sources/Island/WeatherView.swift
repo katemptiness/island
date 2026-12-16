@@ -79,7 +79,7 @@ struct WeatherView: View {
             }
             // Capped so search mode fits the weather tab's height; extra
             // results scroll instead of growing the island.
-            .frame(maxHeight: 145)
+            .frame(maxHeight: 130)
         }
         .onChange(of: model.query) { _, _ in model.searchCities() }
     }
@@ -87,38 +87,12 @@ struct WeatherView: View {
     // MARK: - Weather
 
     private var weatherUI: some View {
-        VStack(spacing: Theme.Spacing.section) {
-            HStack(alignment: .top, spacing: 6) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(model.city?.name ?? "")
-                        .font(Theme.Font.heading)
-                        .foregroundStyle(Theme.Text.primary)
-                    if let sub = model.city?.subtitle, !sub.isEmpty {
-                        Text(sub)
-                            .font(Theme.Font.micro)
-                            .foregroundStyle(Theme.Text.faint)
-                    }
-                }
-                Spacer()
-                HStack(spacing: Theme.Spacing.section) {
-                    Button { Task { await model.refresh(force: true) } } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(Theme.Font.footnote)
-                            .foregroundStyle(Theme.Text.tertiary)
-                            .rotationEffect(.degrees(spin ? 360 : 0))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(model.isRefreshing)
-
-                    Button { model.beginEditing() } label: {
-                        Image(systemName: "pencil")
-                            .font(Theme.Font.footnote)
-                            .foregroundStyle(Theme.Text.tertiary)
-                    }
-                    .buttonStyle(.plain)
-                }
+        VStack(spacing: 20) {
+            HStack(spacing: 10) {
+                city
+                Spacer(minLength: 0)
+                if case .loaded(let data) = model.phase { current(data) }
             }
-
             phaseContent
         }
         // Spin the refresh icon while a fetch is in flight, then settle.
@@ -129,6 +103,44 @@ struct WeatherView: View {
                 withAnimation(.linear(duration: 0.2)) { spin = false }
             }
         }
+    }
+
+    private var city: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 3) {
+                Text(model.city?.name ?? "")
+                    .font(Theme.Font.heading)
+                    .lineLimit(1)
+                    .help(model.city?.name ?? "")
+                Button { model.beginEditing() } label: {
+                    Image(systemName: "pencil").frame(width: 22, height: 22)
+                }
+                .help("Change city")
+                Button { Task { await model.refresh(force: true) } } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .rotationEffect(.degrees(spin ? 360 : 0))
+                        .frame(width: 22, height: 22)
+                }
+                .help("Refresh weather")
+                .disabled(model.isRefreshing)
+            }
+            .font(Theme.Font.subhead)
+            .buttonStyle(.plain)
+            if let subtitle = model.city?.subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(Theme.Font.footnote)
+                    .foregroundStyle(Theme.Text.tertiary)
+                    .lineLimit(1)
+                    .help(subtitle)
+            }
+            if case .loaded(let data) = model.phase {
+                Text(WeatherCode.text(data.code))
+                    .font(Theme.Font.subhead)
+                    .foregroundStyle(Theme.Text.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .foregroundStyle(Theme.Text.primary)
     }
 
     @ViewBuilder
@@ -152,7 +164,6 @@ struct WeatherView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 90)
         case .loaded(let data):
-            current(data)
             forecast(data)
         case .needsCity:
             EmptyView()
@@ -160,23 +171,20 @@ struct WeatherView: View {
     }
 
     private func current(_ data: WeatherData) -> some View {
-        HStack(spacing: 16) {
-            Image(systemName: WeatherCode.symbol(data.code, isDay: data.isDay))
-                .symbolRenderingMode(.multicolor)
-                .font(.system(size: 38))
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .trailing, spacing: 3) {
+            HStack(spacing: 10) {
+                Image(systemName: WeatherCode.symbol(data.code, isDay: data.isDay))
+                    .symbolRenderingMode(.multicolor)
+                    .font(.system(size: 30))
                 Text(temp(data.temperature))
                     .font(Theme.Font.display)
                     .foregroundStyle(Theme.Text.primary)
-                Text(WeatherCode.text(data.code))
-                    .font(Theme.Font.footnote)
-                    .foregroundStyle(Theme.Text.secondary)
-                Text("Feels like \(temp(data.apparentTemperature))")
-                    .font(Theme.Font.caption)
-                    .foregroundStyle(Theme.Text.tertiary)
             }
-            Spacer()
+            Text("Feels like \(temp(data.apparentTemperature))")
+                .font(Theme.Font.footnote)
+                .foregroundStyle(Theme.Text.tertiary)
         }
+        .fixedSize()
     }
 
     private func forecast(_ data: WeatherData) -> some View {
@@ -184,18 +192,18 @@ struct WeatherView: View {
             ForEach(data.daily.prefix(5)) { day in
                 VStack(spacing: Theme.Spacing.element) {
                     Text(weekday(day.date))
-                        .font(Theme.Font.micro)
+                        .font(Theme.Font.footnote)
                         .foregroundStyle(Theme.Text.secondary)
                     Image(systemName: WeatherCode.symbol(day.code, isDay: true))
                         .symbolRenderingMode(.multicolor)
                         .font(.system(size: 15))
                         .frame(height: 20)
                     Text(temp(day.max))
-                        .font(Theme.Font.captionEmphasized)
+                        .font(Theme.Font.subheadEmphasized)
                         .foregroundStyle(Theme.Text.primary)
                     Text(temp(day.min))
-                        .font(Theme.Font.caption)
-                        .foregroundStyle(Theme.Text.faint)
+                        .font(Theme.Font.footnote)
+                        .foregroundStyle(Theme.Text.tertiary)
                 }
                 .frame(maxWidth: .infinity)
             }

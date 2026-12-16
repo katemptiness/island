@@ -41,10 +41,10 @@ enum IslandTab: String, CaseIterable, Identifiable {
     /// if the layout changes. Width stays fixed across tabs.
     var expandedHeight: CGFloat {
         switch self {
-        case .calendar: return 324
-        case .weather: return 280
-        case .music: return 228
-        case .files: return 300
+        case .calendar: return 340
+        case .weather: return 276
+        case .music: return 242
+        case .files: return 296
         }
     }
 }
@@ -110,30 +110,25 @@ final class IslandModel: ObservableObject {
     }
 
     /// Height of the physical notch strip; content is kept below it.
-    var topInset: CGFloat = 32
+    var topInset: CGFloat { collapsedSize.height }
 
     /// Inner island dimensions. The window itself stays at the expanded size;
     /// SwiftUI animates the black shape between collapsed and expanded. The
     /// expanded *width* is fixed; the *height* is per-tab (see below).
-    var collapsedSize = CGSize(width: 200, height: 32)
-    var expandedSize = CGSize(width: 380, height: 380)
-
-    /// Full panel height (island + transparent margins). Used to map the tint
-    /// gradient — which fills the whole panel — onto the island's own height.
-    var windowHeight: CGFloat = 430
+    @Published var collapsedSize = CGSize(width: 200, height: 32)
+    var expandedSize = CGSize(width: Theme.Tide.width, height: 380)
 
     /// The open height for whichever tab is selected. Driving the shape from
     /// this makes the island resize (with a spring) as you switch tabs.
-    var currentExpandedHeight: CGFloat { selectedTab.expandedHeight }
+    var currentExpandedHeight: CGFloat { selectedTab.expandedHeight + topInset - 32 }
 
-    /// Bottom color of the island's gradient for the current tab; nil keeps it
-    /// pure black (calendar, or when no data/artwork is available).
-    var currentTint: Color? {
+    /// Local pools of color, kept below the black camera strip.
+    var currentTint: Color {
         switch selectedTab {
-        case .calendar: return nil
-        case .weather: return weather.tint
-        case .music: return music.tint
-        case .files: return nil
+        case .calendar: return Color(red: 0.53, green: 0.32, blue: 0.26)
+        case .weather: return weather.tint ?? Color(red: 0.30, green: 0.39, blue: 0.68)
+        case .music: return music.tint ?? Color(red: 0.46, green: 0.29, blue: 0.38)
+        case .files: return Color(red: 0.20, green: 0.41, blue: 0.43)
         }
     }
 }

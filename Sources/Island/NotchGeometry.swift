@@ -39,7 +39,7 @@ struct NotchGeometry {
         )
 
         let collapsedSize = CGSize(width: notchWidth, height: notchHeight)
-        let expandedSize = CGSize(width: 380, height: 380)
+        let expandedSize = CGSize(width: Theme.Tide.width, height: 380)
 
         return NotchGeometry(
             screen: screen,
@@ -59,18 +59,17 @@ struct NotchGeometry {
         )
     }
 
-    /// The hover "stay-open" zone for a given island height (top flush with the
-    /// screen edge). Matching it to the *actual* open height means moving the
-    /// pointer into the empty space below a short island collapses it (and
-    /// restores click-through) instead of trapping clicks under a transparent
-    /// region. Always contains `hoverTriggerRect`, so the two can't oscillate.
-    func expandedFrame(height: CGFloat) -> CGRect {
-        CGRect(
-            x: notchRect.midX - expandedSize.width / 2,
-            y: screen.frame.maxY - height,
-            width: expandedSize.width,
-            height: height
-        )
+    /// Hit-test the open silhouette, including its flared shoulders. AppKit's
+    /// global screen space runs up, while the SwiftUI path runs down.
+    func expandedPoint(_ point: CGPoint, height: CGFloat) -> CGPoint? {
+        let frame = windowFrame
+        let local = CGPoint(x: point.x - frame.minX, y: frame.maxY - point.y)
+        guard frame.containsInclusive(point) else { return nil }
+        if hoverTriggerRect.containsInclusive(point) { return local }
+        let shape = IslandShape(progress: 1, expandedHeight: height,
+                                collapsedSize: collapsedSize, expandedWidth: expandedSize.width)
+        let path = shape.path(in: CGRect(origin: .zero, size: frame.size))
+        return path.contains(local) ? local : nil
     }
 
     /// The actual window frame — a bit larger than the island so the spring can
@@ -89,7 +88,7 @@ struct NotchGeometry {
     /// The "open" zone: the notch, grown a little (wider + a touch downward) so
     /// it's easy to hit when approaching from the sides or from below. The top
     /// stays flush with the screen edge. This is always fully inside
-    /// `expandedFrame`, which guarantees no expand/collapse oscillation.
+    /// the stay-open zone, which guarantees no expand/collapse oscillation.
     var hoverTriggerRect: CGRect {
         let extraX: CGFloat = 6
         let extraDown: CGFloat = 8
